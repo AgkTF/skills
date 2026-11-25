@@ -1,0 +1,62 @@
+---
+name: review-page
+description: "Review page: open a Markdown plan, packet, or document in the user's browser to read it by sections, comment, and approve or request changes. Use when a skill asks the user to review or approve a file."
+compatibility: "Requires Python 3 and a desktop browser on the same machine."
+---
+
+# Review page
+
+The page shows one Markdown file. The user reads it, writes comments on a `##` section, on selected text, on a list item, or on a table row, and then selects **Approve** or **Request changes**. The reply returns to you as text. The Markdown file stays the source of truth. The page only shows it.
+
+The page is optional. When the command fails, give the user the file path and ask for the reply in chat.
+
+## 1. Choose the delivery
+
+| Your harness | Use |
+| --- | --- |
+| Runs a background command and wakes you when it exits (Claude Code) | `--deliver stdout` |
+| Anything else, in the Herdr app (`HC_TERMINAL_ID` is set) | `--deliver hc` |
+| Neither | No page. Give the user the file path. |
+
+## 2. Open the page
+
+```bash
+python3 <this skill's directory>/scripts/review-page.py open <file> --deliver stdout|hc [--title <text>]
+```
+
+- `stdout`: run the command as a background command. It prints `Review page: <URL>` first, and the reply when the user submits. It then exits.
+- `hc`: the command returns at once. The server stays in the background. End your turn. The reply arrives as your next message, sent by `hc send`.
+- Show the user the URL when the output has the line `review-page: no browser opened. Open the URL by hand.`
+- Exit codes are in the script docstring. On a non-zero exit, give the user the file path.
+
+## 3. Read the reply
+
+```text
+[review-page] <absolute file path>
+Version: <12 hex digits>
+Decision: APPROVED | CHANGES REQUESTED
+Warning: the file changed after the page opened.   (only when it did)
+
+1. Section "<## heading>": <comment>
+2. Section "<## heading>", quote "<selected text>": <comment>
+3. Section "<## heading>", item "<list item text>" (line <N>): <comment>
+4. Section "<## heading>", row "<cell> | <cell>" (line <N>): <comment>
+5. General: <comment>
+```
+
+- The comments come in document order. In each section, the section comment comes first, then the comments on selected text, on an item, or on a row in page order.
+- `quote` is the selected text, as the page shows it. The page shows rendered text, so Markdown marks such as `**` or backticks are not in it. Search the file for the words.
+- `item` and `row` name a list item or a table row. `(line N)` is its line in the file that the user read. The text is the item without its nested lists, or the cells of the row, as the page shows them. A pipe inside a cell shows as `\|`.
+- The text of a quote, an item, or a row has 200 characters or less. Longer text keeps its first 200 characters and ends with `…`. A double quote in the text shows as `\"`.
+- `Version` names the file that the user read. Compare it with the file now. A `Warning` line means the file changed. Tell the user, and open the page again before you use the approval.
+- `APPROVED` for the current version is the user's explicit approval. Comments in an approved reply are notes. Apply them or ask about them.
+- In your first message after the reply, list each numbered comment with your answer or action. Do this also when the decision is `APPROVED`.
+- `CHANGES REQUESTED`: address each numbered comment, update the file, and open the page again.
+- A reply from `--deliver hc` can arrive with other text before or after the `[review-page]` block. Treat that text as the user's unsent draft. Quote it back, and act only after the user confirms.
+- An `hc` delivery that fails shows an error on the page, and the page stays open. Tell the user to submit again.
+
+## 4. Limits
+
+- One page serves one reply. The server stops after the submit, or after 24 hours.
+- Open a new page for each new version of the file.
+- The page reads the file on this machine only. Use it for an agent on the same machine as the file.

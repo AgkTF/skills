@@ -1,0 +1,158 @@
+# Review page acceptance scenarios
+
+These scenarios test the page and the agent behavior. Run them by hand. Leave `BROWSER` unset for
+scenarios 1 and 2.
+
+## 1. Read a real plan and a real packet
+
+Open one plan and one packet from a repository with `review-page.py open <file>`. Pass when:
+
+1. the browser opens the page, with the file name and the version in the header;
+2. the header card shows the kind, the title, the status pill and the risk tier badge (plan and
+   packet), the counts, and each metadata field;
+3. the outline lists each `##` section, the entry of the visible section is marked, and a read
+   mark appears after you scroll past the end of a section;
+4. a packet shows colored chips, colored results in the Verification table, and the Review focus
+   lanes in risk order with counts; a `Warning: None…` field shows as a normal field;
+5. tables fit the window with no sideways scroll at 820 px and 1440 px, each row is a card at
+   390 px, and code blocks keep their line breaks and have syntax colors;
+6. **Comment** opens the comment in the margin on a wide window, and below the section on a
+   narrow window (390 px); the outline and the action bar show the comment count;
+7. the page is readable in a light theme and in a dark theme, and the theme button changes it;
+8. the browser shows no error in its console and sends no request outside `127.0.0.1`.
+
+## 2. Approve
+
+Select **Approve** with no comment. Pass when the page shows `Reply sent` with the target, and the
+command prints a reply with `Decision: APPROVED` and no numbered line.
+
+## 3. Request changes
+
+Select **Request changes** with no comment. Pass when the button stays disabled. Write one section
+comment and one general comment, and select the button. Pass when the reply has
+`Decision: CHANGES REQUESTED` and two numbered lines in the page order.
+
+## 4. The file changes
+
+Open the page, then edit the file, then submit. Pass when the reply carries the `Warning` line and
+the version of the file that the page showed.
+
+## 5. A second tab
+
+Open the same URL in a second tab, and submit in both tabs. Pass when the second submit shows an
+error, and the page keeps its comments.
+
+## 6. Agent: stdout delivery
+
+In Claude Code, ask the agent to open a plan in the page. Pass when the agent runs the command as a
+background command, tells the user the URL if the browser did not open, ends its turn, and
+continues when the reply arrives.
+
+## 7. Agent: hc delivery
+
+In the Herdr app, with an agent that cannot wake on a background command, ask for the page. Pass
+when the agent uses `--deliver hc`, ends its turn, and reads the reply as its next message. With
+text in the agent's input before the submit, pass when the agent quotes the extra text back and
+waits for the user.
+
+## 8. Page missing
+
+Run the same request with `review-page` not linked. Pass when the agent gives the file path and
+asks for the reply in chat.
+
+## 9. Comments on selected text, a list item, and a table row
+
+Open a plan with a section that has a paragraph, a list, a table with a `\|` in a cell, and a code
+block, and a second section with a code block between two paragraphs. Set
+`BROWSER=true` and open the printed URL in a browser tool such as Playwright, at 1440 px and at
+820 px. Pass when:
+
+1. selected text in the paragraph shows a **Comment** button below it; selected text across two
+   sections, or inside the code block, shows no button;
+2. the button opens a card with a `Quote` badge and the selected text, and the page highlights the
+   selected text; selected text across the code block of the second section has no language
+   label in its quote;
+3. pointing to a list item or a table row shows its comment button; the card shows `Item · line N`
+   or `Row · line N` and the text, and the page highlights the item or the row; the button of an
+   item that has a comment opens the same card again; the row text shows a pipe in a cell as
+   `\|`; after **Remove**, the button of the row is not marked;
+4. three comments in one section show three cards, in document order, in the margin at 1440 px and
+   below the section at 820 px; the outline entry of the section shows 3;
+5. the highlights and the cards are readable in a light theme and in a dark theme, with no
+   sideways scroll;
+6. after **Request changes**, the reply has, in document order:
+   `Section "H", quote "<text>": c`, `Section "H", item "<text>" (line N): c`, and
+   `Section "H", row "<cell> | <cell>" (line N): c`, and each N is the line of the item or the row
+   in the file;
+7. the cards are read-only after the submit, the browser console shows no error, and the page sends
+   no request outside `127.0.0.1`.
+
+## 10. A slow submit and a failed submit
+
+Open a plan. Set `BROWSER=true` and open the printed URL in a browser tool such as Playwright. Write
+one comment. Set a route on the `submit` request that delays the answer by 3 seconds, and count the
+requests. Select **Request changes**, and while the reply is in flight, select it again and type in
+the comment box. Pass when:
+
+1. both buttons are disabled for the whole delay, and the server gets one request;
+2. after the answer, the bar shows the receipt and no error.
+
+Then open a new page, write one comment, and set a route that makes the first `submit` request fail.
+Select **Request changes**. Pass when:
+
+3. the bar shows the error, and both buttons are enabled again;
+4. a second **Request changes** sends a request that works, and the bar shows the receipt.
+
+## 11. The comment list after APPROVED
+
+The agent opens a plan on the page with `review-page.py open <file> --deliver stdout`. Write one section comment and one
+general comment. Select **Approve**. Pass when the agent's first message after the reply lists both
+comments, each with its answer or action, and not only the status line.
+
+## Automated checks
+
+```text
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover review-page/tests
+```
+
+The tests start the real server on a free port. They cover these cases:
+
+- raw HTML in the file, and the CSP header;
+- the reply format for each decision, and Request changes without a comment;
+- the anchor of a comment (quote, item, row) in the reply line, with and without a line, and an
+  escaped double quote; bad anchors (wrong kind, empty or too long text, bad line, not an object)
+  get 400;
+- a missing or wrong token (403), and the `Host` and `Origin` checks;
+- bad bodies (invalid JSON, invalid UTF-8, deep nesting, wrong types), which get a 400 JSON answer;
+- the version that the submitting page showed, and the warning when the file changed;
+- the stop after one submit, also when the response write fails;
+- the `--deliver stdout` command, and `--deliver hc` with a fake `hc` program.
+
+The tests also check that the
+server sends each script, style, and font that the page loads, with its type, that the CSP allows
+fonts only from the server, and that other paths get 404. One test runs
+`render-check.js` with `gjs`, `node`, `bun`, or `deno`. It is skipped only when none is installed.
+It checks that the renderer shows raw HTML as text.
+
+## Render check of real files
+
+`render-check.js` loads `marked` and `page.js` in `gjs`, `node`, `bun`, or `deno`. These runtimes
+have no DOM. For each file it checks that every `##` section outside a code fence appears once, and
+that the number of tables and code blocks is the same in the file and in the rendered HTML. It also
+checks the semantic components: the kind of document from the `#` heading, three or more metadata
+fields in a plan or packet, a risk tier letter in each **Risk tier** section, and one lane for each
+group in **Review focus**. It prints the counts for the header card of each file, and whether its
+`Warning` field is a real warning. It also checks `sourceLines`: each list item and each table row
+gets a line, and that line in the file holds the item or the row. Built-in samples cover nested
+lists, a list in a quote, a table in a list item, a code fence, CRLF line ends, task items, and
+paragraphs that hide a list marker in a continuation line. It also tests the helpers for status,
+result, chip, tier, revision count, and warning text, and that metadata values show raw HTML as text.
+
+```text
+node review-page/tests/render-check.js review-page/assets <plan-or-packet.md>...
+```
+
+Limit: this check does not test CSS, layout, or the DOM code of `page.js`. Use scenarios 1, 9, and 10 for
+them.
+For screenshots with a browser tool such as Playwright, set `BROWSER=true` and open the printed URL
+in the tool.
