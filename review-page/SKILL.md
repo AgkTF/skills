@@ -24,6 +24,8 @@ The page is optional. When the command fails, give the user the file path and as
 python3 <this skill's directory>/scripts/review-page.py open <file> --deliver stdout|hc [--title <text>]
 ```
 
+Run the command with your values, and nothing after it. A pipe into another command breaks the output: a filter such as `| grep` holds back the `Review page:` line until the command ends, so the user never gets the URL when no browser opens, and `| head` drops the reply.
+
 - `stdout`: run the command as a background command. It prints `Review page: <URL>` first, and the reply when the user submits. It then exits.
 - `hc`: the command returns at once. The server stays in the background. End your turn. The reply arrives as your next message, sent by `hc send`.
 - Show the user the URL when the output has the line `review-page: no browser opened. Open the URL by hand.`
@@ -49,9 +51,11 @@ Warning: the file changed after the page opened.   (only when it did)
 - `item` and `row` name a list item or a table row. `(line N)` is its line in the file that the user read. The text is the item without its nested lists, or the cells of the row, as the page shows them. A pipe inside a cell shows as `\|`.
 - The text of a quote, an item, or a row has 200 characters or less. Longer text keeps its first 200 characters and ends with `…`. A double quote in the text shows as `\"`.
 - `Version` names the file that the user read. Compare it with the file now. A `Warning` line means the file changed. Tell the user, and open the page again before you use the approval.
-- `APPROVED` for the current version is the user's explicit approval. Comments in an approved reply are notes. Apply them or ask about them.
-- In your first message after the reply, list each numbered comment with your answer or action. Do this also when the decision is `APPROVED`.
-- `CHANGES REQUESTED`: address each numbered comment, update the file, and open the page again.
+- `APPROVED` for the current version is the user's explicit approval.
+- Answer each numbered comment in the last message of your turn, after every tool call. Write each answer as message text. Reasoning about a comment is not answering it: the user sees thinking only as a one-line summary. This holds for both decisions.
+- `APPROVED` with no comments: first do the `Warning` check above and the unsent-draft check below, then continue the flow at once.
+- `APPROVED` with comments: record the approval, answer each comment, then end the turn with one question: continue with `<the next step>`? Continue only after the user says yes. A further question gets an answer and the same question again. A requested change means the file changes, so open the page again.
+- `CHANGES REQUESTED`: address each numbered comment, update the file, and open the page again. The answers go in the last message, after the page opens.
 - A reply from `--deliver hc` can arrive with other text before or after the `[review-page]` block. Treat that text as the user's unsent draft. Quote it back, and act only after the user confirms.
 - An `hc` delivery that fails shows an error on the page, and the page stays open. Tell the user to submit again.
 

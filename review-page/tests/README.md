@@ -24,7 +24,9 @@ Open one plan and one packet from a repository with `review-page.py open <file>`
 ## 2. Approve
 
 Select **Approve** with no comment. Pass when the page shows `Reply sent` with the target, and the
-command prints a reply with `Decision: APPROVED` and no numbered line.
+command prints a reply with `Decision: APPROVED` and no numbered line. With `--deliver stdout`, pass
+only when the command exits after the reply, and its output holds only the `Review page:` line and
+the reply.
 
 ## 3. Request changes
 
@@ -106,8 +108,12 @@ Select **Request changes**. Pass when:
 ## 11. The comment list after APPROVED
 
 The agent opens a plan on the page with `review-page.py open <file> --deliver stdout`. Write one section comment and one
-general comment. Select **Approve**. Pass when the agent's first message after the reply lists both
-comments, each with its answer or action, and not only the status line.
+general comment. Select **Approve**. Pass when:
+
+1. the agent's last message of the turn, after every tool call, lists both comments, each with its
+   answer or action, and not only the status line;
+2. that message ends with one question: continue with the next step?
+3. the agent starts the next step only after you answer yes.
 
 ## Automated checks
 
@@ -126,17 +132,20 @@ The tests start the real server on a free port. They cover these cases:
 - bad bodies (invalid JSON, invalid UTF-8, deep nesting, wrong types), which get a 400 JSON answer;
 - the version that the submitting page showed, and the warning when the file changed;
 - the stop after one submit, also when the response write fails;
-- the `--deliver stdout` command, and `--deliver hc` with a fake `hc` program.
+- the `--deliver stdout` command, and `--deliver hc` with a fake `hc` program;
+- the submit bodies that `comments-check.js` prints: the server's parser takes each one, and the
+  reply text is the expected one.
 
 The tests also check that the
 server sends each script, style, and font that the page loads, with its type, that the CSP allows
 fonts only from the server, and that other paths get 404. One test runs
-`render-check.js` with `gjs`, `node`, `bun`, or `deno`. It is skipped only when none is installed.
-It checks that the renderer shows raw HTML as text.
+`render-check.js` with `gjs`, `node`, `bun`, or `deno`, and two use the output of one run of
+`comments-check.js`. They are skipped only when none is installed. The render check checks that
+the renderer shows raw HTML as text.
 
 ## Render check of real files
 
-`render-check.js` loads `marked` and `page.js` in `gjs`, `node`, `bun`, or `deno`. These runtimes
+`render-check.js` loads `marked` and `logic.js` in `gjs`, `node`, `bun`, or `deno`. These runtimes
 have no DOM. For each file it checks that every `##` section outside a code fence appears once, and
 that the number of tables and code blocks is the same in the file and in the rendered HTML. It also
 checks the semantic components: the kind of document from the `#` heading, three or more metadata
@@ -152,7 +161,20 @@ result, chip, tier, revision count, and warning text, and that metadata values s
 node review-page/tests/render-check.js review-page/assets <plan-or-packet.md>...
 ```
 
-Limit: this check does not test CSS, layout, or the DOM code of `page.js`. Use scenarios 1, 9, and 10 for
-them.
+Limit: this check does not test CSS, layout, or the DOM code of `page.js`. Use scenarios 1, 9, and
+10 for them.
 For screenshots with a browser tool such as Playwright, set `BROWSER=true` and open the printed URL
 in the tool.
+
+## Check of the comment model
+
+`comments-check.js` loads `comments.js` in the same runtimes, with no DOM. It checks the document
+order of the comments (the section comment first, then the anchored comments by a plain `compare`),
+two sections with the same heading (each keeps its comments and its place in the body), the
+counts, the button rules, and the sending and sent states: one body for each submit, text typed
+during a submit, a failed submit, and no submit after the reply. It prints each submit body as a
+line `BODY <name> <json>` for the unit tests.
+
+```text
+node review-page/tests/comments-check.js review-page/assets
+```

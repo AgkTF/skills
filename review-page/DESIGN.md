@@ -1,0 +1,61 @@
+# Review page — design
+
+## Purpose
+
+This note records where the logic of the review page ends and the presentation starts. Read it
+before a change to `assets/*.js` or `scripts/review-page.py`.
+
+## Layers
+
+| Layer | File | Holds | Needs a DOM | Tested by |
+| --- | --- | --- | --- | --- |
+| Reply protocol | `scripts/review-page.py` | Payload checks, reply format, version check, one reply | No | `tests/test_review_page.py` |
+| Transport | `scripts/review-page.py` | Loopback server, token, Host and Origin checks, static files, delivery | No | `tests/test_review_page.py` |
+| Document logic | `assets/logic.js` | Safe Markdown renderer, sections, source lines, document kinds, tones, facts | No | `tests/render-check.js` |
+| Comment model | `assets/comments.js` | Comments for each section, their order and text, counts, button rules, submit state, submit body | No | `tests/comments-check.js` |
+| View | `assets/page.js` | Page building, decoration, note cards, anchors from the DOM, selection, outline, theme, fetch | Yes | Scenarios in `tests/README.md` |
+
+The rule: a layer uses only the layers above it in the table. `comments.js` never reads the DOM,
+and `page.js` never decides a rule of the reply.
+
+## What was mixed, and why it moves
+
+Before this split, `page.js` had the document logic in part 1 and everything else in part 2. In
+part 2, the textareas held the comment text, so the count, the button rules, and the submit body
+read the DOM. Nothing could test them without a browser.
+
+A second consumer is the evidence for the seam: the layout hooks in its copy of `page.js` all
+sit between the comment model and the view. So a second layout keeps `logic.js` and
+`comments.js`, and changes only the view.
+
+## The comment model
+
+`window.ReviewComments.create({ sections, compare, version })` returns one model for one page.
+
+- `sections`: the `##` headings, in document order.
+- `compare(a, b)`: the document order of two anchored comments in one section, by where each
+  anchor starts on the page. The view passes the DOM range order. A test passes a plain function.
+  The section comment always comes first.
+- `version`: the file version that the page showed. The submit body carries it.
+
+A comment is `{ section, anchor, text, view }`. `section` is the index of its heading in
+`sections`, so two sections with the same heading stay apart. `anchor` is `null` for a section
+comment, or `{ kind, text, line }`. `view` holds the view's own data (card, range, target) and the
+model does not read it, except through `compare`.
+
+Operations:
+
+- `add(section, anchor, view)`: a new empty comment at its place in document order.
+- `setText(comment, text)` and `setGeneral(text)`. Each textarea calls one of them on input.
+- `remove(comment)`. The view calls it when a comment closes with no text, or on **Remove**.
+- `list(section)`: the comments of one section in document order. `list()` gives all of them.
+- `filled(comment)`: whether the comment counts, that is, has text other than space.
+- `state()`: `count`, `sectionCounts` (`count` and `sectionComment` for each section), `approve` and
+  `changes` (whether each button is enabled), `sending`, `sent`, and `unsent` (comments that were
+  not sent, for the warning when the tab closes).
+- `begin(decision)`: the submit body, or `null` when a submit is in flight or done.
+- `fail()`: the submit failed, and a new one can start. `finish()`: the reply was sent.
+
+## Follow-ups
+
+- A committed browser test of the view. Today the view has the hand scenarios only.
