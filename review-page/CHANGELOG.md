@@ -7,6 +7,23 @@ The repository has one version for all its skills, in the tag `v<x.y.z>`. The ru
 number is in the repository's `README.md`. This file has an entry only for a release that changed
 `review-page`.
 
+## v1.1.0 - 2026-12-02
+
+### Added
+
+- Comment on a paragraph, a code block, a `###` to `######` sub-heading, or a blockquote: point to
+  it, and select its comment button. A code block has the button in its head. A paragraph in a
+  list item or in a blockquote uses the button of the item or the blockquote.
+- Comment on selected text inside one code block. Before, such a selection got no button.
+- The reply names the new kinds, each with its line: `paragraph`, `code`, `heading`, and
+  `blockquote`. A quote of text inside one code block also has `(line N)`, the line where the
+  selected text starts.
+
+### Fixed
+
+- A hard line break in a list item, a paragraph, a blockquote, or a quote is now a space in the
+  reply. Before, the words at the break were joined.
+
 ## v1.0.1 - 2026-11-30
 
 ### Changed

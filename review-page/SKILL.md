@@ -6,7 +6,7 @@ compatibility: "Requires Python 3 and a desktop browser on the same machine."
 
 # Review page
 
-The page shows one Markdown file. The user reads it, writes comments on a `##` section, on selected text, on a list item, or on a table row, and then selects **Approve** or **Request changes**. The reply returns to you as text. The Markdown file stays the source of truth. The page only shows it.
+The page shows one Markdown file. The user reads it, writes comments on a `##` section, on selected text, or on a list item, a table row, a paragraph, a code block, a sub-heading, or a blockquote, and then selects **Approve** or **Request changes**. The reply returns to you as text. The Markdown file stays the source of truth. The page only shows it.
 
 The page is optional. When the command fails, give the user the file path and ask for the reply in chat.
 
@@ -41,15 +41,21 @@ Warning: the file changed after the page opened.   (only when it did)
 
 1. Section "<## heading>": <comment>
 2. Section "<## heading>", quote "<selected text>": <comment>
-3. Section "<## heading>", item "<list item text>" (line <N>): <comment>
-4. Section "<## heading>", row "<cell> | <cell>" (line <N>): <comment>
-5. General: <comment>
+3. Section "<## heading>", quote "<selected code>" (line <N>): <comment>
+4. Section "<## heading>", item "<list item text>" (line <N>): <comment>
+5. Section "<## heading>", row "<cell> | <cell>" (line <N>): <comment>
+6. Section "<## heading>", paragraph "<paragraph text>" (line <N>): <comment>
+7. Section "<## heading>", code "<code on one line>" (line <N>): <comment>
+8. Section "<## heading>", heading "<### to ###### heading>" (line <N>): <comment>
+9. Section "<## heading>", blockquote "<blockquote text>" (line <N>): <comment>
+10. General: <comment>
 ```
 
-- The comments come in document order. In each section, the section comment comes first, then the comments on selected text, on an item, or on a row in page order.
-- `quote` is the selected text, as the page shows it. The page shows rendered text, so Markdown marks such as `**` or backticks are not in it. Search the file for the words.
-- `item` and `row` name a list item or a table row. `(line N)` is its line in the file that the user read. The text is the item without its nested lists, or the cells of the row, as the page shows them. A pipe inside a cell shows as `\|`.
-- The text of a quote, an item, or a row has 200 characters or less. Longer text keeps its first 200 characters and ends with `…`. A double quote in the text shows as `\"`.
+- The comments come in document order. In each section, the section comment comes first, then the comments on selected text and on blocks in page order.
+- `quote` is the selected text, as the page shows it. The page shows rendered text, so Markdown marks such as `**` or backticks are not in it. Search the file for the words. A quote of text inside one code block has `(line N)`: the line in the file where the selected text starts. Other quotes have no line.
+- `item`, `row`, `paragraph`, `code`, `heading`, and `blockquote` name one block. `(line N)` is the line where the block starts, in the file that the user read. For a fenced code block, it is the line of the opening fence.
+- The text of a block is its text as the page shows it, on one line. An item and a blockquote leave out their nested lists, code blocks, and tables. A row is its cells, and a pipe inside a cell shows as `\|`. A code block is its code. A `heading` is a `###` to `######` heading, without the `#` marks.
+- The text of a quote or a block has 200 characters or less. Longer text keeps its first 200 characters and ends with `…`. A double quote in the text shows as `\"`.
 - `Version` names the file that the user read. Compare it with the file now. A `Warning` line means the file changed. Tell the user, and open the page again before you use the approval.
 - `APPROVED` for the current version is the user's explicit approval.
 - Answer each numbered comment in the last message of your turn, after every tool call. Write each answer as message text. Reasoning about a comment is not answering it: the user sees thinking only as a one-line summary. This holds for both decisions.

@@ -1,9 +1,10 @@
 # Review page
 
 A model-invoked skill. An agent opens a Markdown plan or packet as a page in your browser. You read
-it by sections, write a comment on any `##` section, on selected text, on a list item, or on a
-table row, add a general comment, and then select **Approve** or **Request changes**. The reply
-goes to the waiting agent as text, and the server stops.
+it by sections, write a comment on any `##` section, on selected text, or on a list item, a table
+row, a paragraph, a code block, a sub-heading, or a blockquote, add a general comment, and then
+select **Approve** or **Request changes**. The reply goes to the waiting agent as text, and the
+server stops.
 
 The Markdown file stays the source of truth. The page only shows it, and carries your reply.
 
@@ -57,16 +58,19 @@ Claude Code session. Then open a Markdown file. It works best when the file has 
 - Lets you comment on a part of a section:
   - Select text in a section. A **Comment** button shows below the selected text. The comment
     quotes the selected text. The quote leaves out page labels that are not in the file, for
-    example the language of a code block. Selected text across two sections, or inside a code
-    block, gets no button.
-  - Point to a list item or a table row. A small comment button shows at its right side. The
-    comment names the item or the row, and its line in the file. When the page cannot find the
-    exact line, the item or the row gets no button. Select its text, or comment on the section.
+    example the language of a code block. Selected text inside one code block also names the line
+    where it starts. Selected text across two sections, or from a code block into other text, gets
+    no button.
+  - Point to a list item, a table row, a paragraph, a `###` to `######` sub-heading, or a
+    blockquote. A small comment button shows at its right side. A code block has the button in its
+    head, next to the language label. The comment names the block, and its line in the file. A
+    paragraph in a list item or in a blockquote has no button of its own: the button of the item or
+    the blockquote covers it. When the page cannot find the exact line, the block gets no button.
+    Select its text, or comment on the section.
 - Shows the comments of a section as a stack of cards, in document order. Each card for a part of
-  a section shows its kind, its line, and its text. The page highlights the selected text, the
-  item, or the row of each comment. Point to a card to make its highlight stronger. The highlight
-  of selected text needs the CSS Custom Highlight API. In a browser without it, the comment still
-  works.
+  a section shows its kind, its line, and its text. The page highlights the selected text or the
+  block of each comment. Point to a card to make its highlight stronger. The highlight of selected
+  text needs the CSS Custom Highlight API. In a browser without it, the comment still works.
 - Shows a sticky action bar with the comment count, the read count, and the two buttons.
 - Makes no network request outside `127.0.0.1`. All scripts, styles, and fonts come from the
   server.
@@ -80,7 +84,7 @@ Claude Code session. Then open a Markdown file. It works best when the file has 
 The page is made for two kinds of document: a plan and a review packet. Other Markdown files open
 too, with these limits:
 
-- Section, text, item, and row comments work only inside `##` sections. A file with no `##` headings
+- Section, text, and block comments work only inside `##` sections. A file with no `##` headings
   has only the general comment, and so does the text before the first `##`.
 - Front matter shows as the first section's heading.
 - HTML, images, Mermaid diagrams, footnotes, and alerts such as `[!WARNING]` show as plain text.
