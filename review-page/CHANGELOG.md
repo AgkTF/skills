@@ -7,6 +7,20 @@ The repository has one version for all its skills, in the tag `v<x.y.z>`. The ru
 number is in the repository's `README.md`. This file has an entry only for a release that changed
 `review-page`.
 
+## v1.2.0 - 2026-12-03
+
+### Added
+
+- A read-only file viewer. The agent passes `--root <repo>`. A code span with a tracked path, such
+  as `review-page/assets/page.js:286` or `review-page/assets/page.js:280-296`, becomes a link. A
+  short name becomes a link only when exactly one tracked file has it.
+- Point to a link: a card shows the lines. Select it: a panel beside the document shows the file
+  with syntax colors, at the line. Notes in the file name each reference of the document, and a
+  ruler marks them. Tabs keep up to 6 files. ‹ › or `[` `]` step through the references.
+- The server sends only files that `git ls-files` lists in the root, inside the root, regular, at
+  most 1 MB, and with no NUL byte. A tracked symlink must also point to a tracked file. A
+  `--root` outside a Git work tree stops the command with exit 7.
+
 ## v1.1.0 - 2026-12-02
 
 ### Added

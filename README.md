@@ -25,7 +25,7 @@ ln -s ~/agk-skills/review-page ~/.claude/skills/review-page
 To pin a version, clone its tag:
 
 ```bash
-git clone --branch v1.1.0 https://github.com/AgkTF/skills ~/agk-skills
+git clone --branch v1.2.0 https://github.com/AgkTF/skills ~/agk-skills
 ```
 
 Start a new session after the install. Each skill's README says how to use it.

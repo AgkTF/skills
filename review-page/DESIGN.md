@@ -10,13 +10,27 @@ before a change to `assets/*.js` or `scripts/review-page.py`.
 | Layer | File | Holds | Needs a DOM | Tested by |
 | --- | --- | --- | --- | --- |
 | Reply protocol | `scripts/review-page.py` | Payload checks, reply format, version check, one reply | No | `tests/test_review_page.py` |
-| Transport | `scripts/review-page.py` | Loopback server, token, Host and Origin checks, static files, delivery | No | `tests/test_review_page.py` |
+| Transport | `scripts/review-page.py` | Loopback server, token, Host and Origin checks, static files, delivery, tracked files for the file viewer | No | `tests/test_review_page.py` |
 | Document logic | `assets/logic.js` | Safe Markdown renderer, sections, source lines, document kinds, tones, facts | No | `tests/render-check.js` |
 | Comment model | `assets/comments.js` | Comments for each section, their order and text, counts, button rules, submit state, submit body | No | `tests/comments-check.js` |
+| File rules | `assets/files.js` | File references and short names, card lines, tabs, reference stepper, languages, lines of highlighted code | No | `tests/files-check.js` |
+| File view | `assets/viewer.js` | File links, hover card, panel, notes, ruler, page slide | Yes | Scenario 12 in `tests/README.md` |
 | View | `assets/page.js` | Page building, decoration, note cards, anchors from the DOM, selection, outline, theme, fetch | Yes | Scenarios in `tests/README.md` |
 
 The rule: a layer uses only the layers above it in the table. `comments.js` never reads the DOM,
-and `page.js` never decides a rule of the reply.
+and `page.js` never decides a rule of the reply. `files.js` never reads the DOM; it uses
+`ReviewLogic.esc` to escape text. `viewer.js` reads the markup that `page.html` and `page.js` build,
+and `page.js` calls `ReviewViewer.attach` after it builds the sections. The markup that `viewer.js`
+reads:
+
+- `#doc`, `#sections`, and `.layout`: the links, the reading column, and the page slide;
+- `.section`, `.section-head`, and `.section-title`: the reading column edge and the note of a
+  reference outside a lane;
+- `.lane`, `.lane-name`, `.lane-rank`, and its `tone-*` class: the note and the ruler color of a
+  reference in a lane;
+- `.abtn` and `.chip`: left out of the item text of a note.
+
+A change to these names in `page.js` or `page.css` also changes `viewer.js`.
 
 ## What was mixed, and why it moves
 

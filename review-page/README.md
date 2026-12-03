@@ -72,6 +72,20 @@ Claude Code session. Then open a Markdown file. It works best when the file has 
   block of each comment. Point to a card to make its highlight stronger. The highlight of selected
   text needs the CSS Custom Highlight API. In a browser without it, the comment still works.
 - Shows a sticky action bar with the comment count, the read count, and the two buttons.
+- With `--root <repo>`, shows the files that the document names, read-only:
+  - A code span with a tracked path becomes a link: `path`, `path:N`, or `path:N-M`. A short name,
+    such as `review-page.py`, becomes a link only when exactly one tracked file has that name.
+  - Point to a link, or focus it, for a moment: a card shows the target lines and 3 lines around
+    them. A range shows at most 10 lines. A link without a line shows the first 10 lines.
+  - Select the link or the card: a panel opens on the right, with the file in syntax colors,
+    scrolled to the line. The page slides left so that the reading column stays whole, and the
+    comments fold under their sections. Below 56rem the panel takes the full width.
+  - Each reference in the document to the open file is a note above its first line, with the lane
+    or the section and the item text. Select a note to scroll the document to the item. A ruler
+    beside the code marks each reference in the color of its lane.
+  - The panel keeps up to 6 files as tabs, each with its scroll position. ‹ › or `[` `]` step
+    through the references, and move the file and the document together. Esc closes the card
+    first, then the panel.
 - Makes no network request outside `127.0.0.1`. All scripts, styles, and fonts come from the
   server.
 - Shows the file name and the version in the header. The version is the first 12 hex digits of the
@@ -99,12 +113,23 @@ too, with these limits:
   Content-Security-Policy header allows scripts, styles, and fonts only from the server itself.
 - The server sends only the files in `assets/` with the extensions `.html`, `.css`, `.js`, and
   `.woff2`. Any other path gets 404.
+- The file viewer works only with `--root <repo>`. The command resolves `<repo>` to its Git top
+  level, and exits 7 when that fails. It takes the list of `git ls-files` once at start. The server
+  sends a repository file only when:
+  - the exact path is on that list, so an ignored file such as `.env` is never sent;
+  - the path resolves inside the root, and the file that it resolves to is on the list too, so a
+    tracked symlink to `.env`, to `.git/config`, or out of the root is refused;
+  - it is a regular file of at most 1 MB, with no NUL byte.
+
+  Any other path gets the same 404. The token, `Host`, and CSP checks apply to these requests too.
+  Limits: a file added after the start is no link, the text is read at each request, so it can be
+  newer than the document, and the list of all tracked paths goes to the page.
 - One page serves one reply. The server stops after the submit, or after 24 hours.
 
 ## Run the script yourself
 
 ```text
-python3 scripts/review-page.py open <file> [--deliver stdout|hc] [--title <text>]
+python3 scripts/review-page.py open <file> [--deliver stdout|hc] [--title <text>] [--root <repo>]
 ```
 
 Set `BROWSER=true` to open no browser. The exit codes are in the docstring of the script. The reply

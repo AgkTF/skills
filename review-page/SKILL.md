@@ -21,13 +21,14 @@ The page is optional. When the command fails, give the user the file path and as
 ## 2. Open the page
 
 ```bash
-python3 <this skill's directory>/scripts/review-page.py open <file> --deliver stdout|hc [--title <text>]
+python3 <this skill's directory>/scripts/review-page.py open <file> --deliver stdout|hc [--title <text>] [--root <repo>]
 ```
 
 Run the command with your values, and nothing after it. A pipe into another command breaks the output: a filter such as `| grep` holds back the `Review page:` line until the command ends, so the user never gets the URL when no browser opens, and `| head` drops the reply.
 
 - `stdout`: run the command as a background command. It prints `Review page: <URL>` first, and the reply when the user submits. It then exits.
 - `hc`: the command returns at once. The server stays in the background. End your turn. The reply arrives as your next message, sent by `hc send`.
+- `--root <repo>`: pass the repository top level when the file is about a repository, such as a plan or packet in `.git/`. A path to a tracked file in a code span then becomes a link, and the user can read the file beside the document. Pass the top level, not the `.git/` directory: the command exits 7 when `<repo>` is not in a Git work tree. Without `--root`, the page has no file links.
 - Show the user the URL when the output has the line `review-page: no browser opened. Open the URL by hand.`
 - Exit codes are in the script docstring. On a non-zero exit, give the user the file path.
 
@@ -70,3 +71,4 @@ Warning: the file changed after the page opened.   (only when it did)
 - One page serves one reply. The server stops after the submit, or after 24 hours.
 - Open a new page for each new version of the file.
 - The page reads the file on this machine only. Use it for an agent on the same machine as the file.
+- The file viewer is read-only. The reply has no comments on file lines.
